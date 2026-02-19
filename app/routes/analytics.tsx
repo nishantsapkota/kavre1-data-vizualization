@@ -1,6 +1,7 @@
 import type { Route } from "./+types/analytics";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import { useSearchParams, useNavigation } from "react-router";
+import { Loader2 } from "lucide-react";
 import supabase from "~/utils/supabase-client";
 import type { Tables } from "~/types/database.types";
 import {
@@ -607,6 +608,9 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
   const [sp, setSp] = useSearchParams();
   const reportRef = useRef<HTMLDivElement | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const navigation = useNavigation();
+  const isLoading =
+    navigation.state === "loading" || navigation.state === "submitting";
 
   const pieColors = [
     "#2563EB",
@@ -747,6 +751,26 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
     return rest ? [...top, { name: "Other", value: rest }] : top;
   }, [data.genderTotals]);
 
+  const sortedAgeBins = useMemo(() => {
+    const order = [
+      "<18",
+      "18–24",
+      "25–34",
+      "35–44",
+      "45–54",
+      "55–64",
+      "65+",
+      "Unknown",
+      "Invalid",
+    ];
+    const idx = new Map(order.map((k, i) => [k, i]));
+    return [...data.ageBins].slice().sort((a, b) => {
+      const ia = idx.has(a.name) ? (idx.get(a.name) as number) : 999;
+      const ib = idx.has(b.name) ? (idx.get(b.name) as number) : 999;
+      return ia - ib;
+    });
+  }, [data.ageBins]);
+
   async function downloadCsv() {
     const rows: Array<Record<string, string | number>> = [];
 
@@ -774,7 +798,7 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
 
     for (const g of data.genderTotals)
       rows.push({ section: "gender_totals", name: g.name, value: g.value });
-    for (const a of data.ageBins)
+    for (const a of sortedAgeBins)
       rows.push({ section: "age_bins", name: a.name, value: a.value });
     for (const w of data.wardTotals)
       rows.push({ section: "ward_totals", name: w.name, value: w.value });
@@ -855,31 +879,29 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {isLoading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/60">
+          <div className="inline-flex items-center gap-3 rounded-lg bg-white px-4 py-2 shadow">
+            <Loader2 className="h-5 w-5 animate-spin text-gray-700" />
+            <span className="text-sm font-medium text-gray-700">Loading…</span>
+          </div>
+        </div>
+      )}
       <div>
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-xl font-semibold text-gray-900">
               Kavre 1 Voter Analytics
             </h1>
-            <p className="text-sm text-gray-600">
-              Explore demographics by local unit and ward. Use the filters to
-              build focused, shareable reports for voters and candidates.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={downloadCsv}
-              className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-            >
-              Download CSV
-            </button>
-            <button
+            {/* <button
               onClick={downloadPdf}
               disabled={exportingPdf}
               className="inline-flex items-center justify-center rounded-xl bg-gray-900 px-3 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60"
             >
               {exportingPdf ? "Generating PDF…" : "Download PDF report"}
-            </button>
+            </button> */}
             <button
               onClick={clearAll}
               className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
@@ -899,7 +921,7 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
           {/* Filters */}
           <div className="lg:col-span-4 lg:sticky lg:top-6 lg:self-start">
             <FilterSection title="Filters">
-              <div>
+              {/* <div>
                 <label className="text-xs font-medium text-gray-600">
                   Search
                 </label>
@@ -909,7 +931,7 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
                   placeholder="Name, voter id, local unit, booth…"
                   className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gray-200"
                 />
-              </div>
+              </div> */}
 
               <MultiSelect
                 label="Local units (multi)"
@@ -943,7 +965,7 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
                   onClear={() => clearKey("booth")}
                   searchPlaceholder="Search booths…"
                 /> */}
-
+              {/* 
               <div>
                 <div className="text-xs font-medium text-gray-600">
                   Gender (multi)
@@ -971,9 +993,9 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
                     );
                   })}
                 </div>
-              </div>
+              </div> */}
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-medium text-gray-600">
                     Age min
@@ -996,7 +1018,7 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
                     className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gray-200"
                   />
                 </div>
-              </div>
+              </div> */}
 
               {/* <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
                 <input
@@ -1025,11 +1047,10 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
                 value={safeLabel(data.kpis.total)}
               />
               <StatCard
-                label="Avg age (known)"
+                label="Avg age"
                 value={
                   data.kpis.avg_age != null ? data.kpis.avg_age.toFixed(1) : "—"
                 }
-                sub={`${data.kpis.known_age} records with age`}
               />
               <StatCard
                 label="Women share"
@@ -1081,7 +1102,7 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
                 subtitle="Binned ranges (known + unknown)"
               >
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.ageBins}>
+                  <BarChart data={sortedAgeBins}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis
                       dataKey="name"
@@ -1093,7 +1114,7 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
                     <YAxis />
                     <Tooltip contentStyle={{ borderRadius: 12 }} />
                     <Bar dataKey="value" radius={[10, 10, 0, 0]}>
-                      {data.ageBins.map((_, i) => (
+                      {sortedAgeBins.map((_, i) => (
                         <Cell key={i} fill={barColors[i % barColors.length]} />
                       ))}
                     </Bar>
@@ -1200,7 +1221,7 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
 
                   <ChartCard title="Age distribution">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={data.ageBins}>
+                      <BarChart data={sortedAgeBins}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis
                           dataKey="name"
@@ -1212,7 +1233,7 @@ export default function Analytics({ loaderData }: Route.ComponentProps) {
                         <YAxis />
                         <Tooltip contentStyle={{ borderRadius: 12 }} />
                         <Bar dataKey="value" radius={[10, 10, 0, 0]}>
-                          {data.ageBins.map((_, i) => (
+                          {sortedAgeBins.map((_, i) => (
                             <Cell
                               key={i}
                               fill={barColors[i % barColors.length]}
