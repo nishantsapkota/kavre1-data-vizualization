@@ -11,10 +11,23 @@
   "dependencies": {
     "@react-router/node": "7.12.0",
     "@react-router/serve": "7.12.0",
+    "@react-stately/utils": "^3.11.0",
+    "@supabase/supabase-js": "^2.95.3",
+    "@tanstack/react-table": "^8.21.3",
+    "@untitledui/icons": "^0.0.21",
+    "html-to-image": "^1.11.13",
     "isbot": "^5.1.31",
+    "jspdf": "^4.1.0",
+    "lucide-react": "^0.567.0",
     "react": "^19.2.4",
+    "react-aria": "^3.46.0",
+    "react-aria-components": "^1.15.0",
     "react-dom": "^19.2.4",
-    "react-router": "7.12.0"
+    "react-router": "7.12.0",
+    "recharts": "^3.7.0",
+    "tailwind-merge": "^3.4.0",
+    "tailwindcss-animate": "^1.0.7",
+    "tailwindcss-react-aria-components": "^2.0.1"
   },
   "devDependencies": {
     "@react-router/dev": "7.12.0",
